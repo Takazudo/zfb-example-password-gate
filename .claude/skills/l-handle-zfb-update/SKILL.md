@@ -46,12 +46,15 @@ TARGET=${1:-$(npm view @takazudo/zfb dist-tags.latest)}
   from `next` would pin a prerelease of an already-released version.
 - If `CURRENT` == `TARGET`: report "already at the latest stable (<version>)" and STOP.
 - If an explicit target is older than `CURRENT`, that is a downgrade — stop and
-  confirm first. This project is on the zfb **7.x** line. The zudo-react +
+  confirm first. This project is on the zfb **8.x** line. The zudo-react +
   zudo-wind floor is still 3.0.0; a target below 3.0.0 is always a downgrade.
   zfb 5.0.0 and newer require Node.js 24 (`engines.node` `>=24.0.0`).
   zfb 7.0.0 has no `guides/migrating-to-v7` doc; its breaking change was a
   temporary Linux arm64 npm CLI/CSS suspension, restored in 7.1.0.
-- If the MAJOR version changes (e.g. 7.x → 8.0.0), treat it as a **migration**,
+  zfb 8.0.0 replaces the global content helpers with the content view
+  (`guides/migrating-to-content-view.mdx`). This example has no content
+  collections, so that migration did not change its pages.
+- If the MAJOR version changes (e.g. 8.x → 9.0.0), treat it as a **migration**,
   not a two-line bump: read the upstream `guides/migrating-to-v<N>` doc, and run
   the full "Major-version verification" in Step 5.
 
@@ -94,6 +97,7 @@ Flag anything that touches a surface this example uses:
 | zudo-wind reset (`wind.reset: "owned-v1"`) and class scanning | `styles/global.css` (authored CSS only, no utilities) on top of the owned reset; every class in `layouts/`/`pages/` must stay an "ordinary class" (`pnpm exec zfb wind explain <class>`) |
 | zudo-react static rendering (`jsxImportSource: "@takazudo/zfb/zudo-react"`, `Child`, HTML attribute spellings) | `pages/index.tsx`, `pages/checklist.tsx`, `pages/updates.tsx`, `layouts/default.tsx` |
 | Static build output (`zfb build` → `dist/`, `/assets/styles-*.css`) | served by the gate Worker via `env.ASSETS` — see `src/index.ts`; `scripts/smoke.mjs` picks a real `/assets/*.css` from `dist/` |
+| Content collections (`@takazudo/zfb/content`, `ctx.content`) | not used — `pages/` are static JSX and there is no `content/` directory |
 | CLI (`zfb dev/build/preview/check`, `zfb wind audit/explain`) | `package.json` scripts; migration checks |
 
 The hand-written Worker (`src/index.ts`, `src/cookies.ts`, typed by
