@@ -12,8 +12,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@takazudo/zfb": "8.0.0",
-    "@takazudo/zfb-runtime": "8.0.0"
+    "@takazudo/zfb": "8.1.4",
+    "@takazudo/zfb-runtime": "8.1.4"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "4.20260424.1",

@@ -54,6 +54,13 @@ TARGET=${1:-$(npm view @takazudo/zfb dist-tags.latest)}
   zfb 8.0.0 replaces the global content helpers with the content view
   (`guides/migrating-to-content-view.mdx`). This example has no content
   collections, so that migration did not change its pages.
+  zfb 8.1.0 adds an optional page export `injectHeadAssets = false` that
+  opts a request-time page out of automatic stylesheet and islands tags
+  (upstream #4914). This example is `output: "static"` and has no SSR
+  pages, so the export does not apply and there is no injection workaround
+  to remove. 8.1.1–8.1.2 change dev/SSR routing only. 8.1.4's Markdown
+  reference-link and soft-break fixes do not apply: there are no Markdown
+  or MDX pages.
 - If the MAJOR version changes (e.g. 8.x → 9.0.0), treat it as a **migration**,
   not a two-line bump: read the upstream `guides/migrating-to-v<N>` doc, and run
   the full "Major-version verification" in Step 5.
