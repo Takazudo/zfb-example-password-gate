@@ -19,7 +19,7 @@ import path from "node:path";
 // deployed custom domain. The argv form exists so the not-ready and TLS paths
 // below can be exercised by hand against known-bad hosts.
 const SITE_URL = (
-  process.argv[2] ?? process.env.SMOKE_URL ?? "https://zfb-example-password-gate.takazudomodular.com"
+  process.argv[2] ?? process.env.SMOKE_URL ?? "https://zfb-example-password-gate.zudolab.dev"
 ).replace(/\/+$/, "");
 const DIST_DIR = path.resolve(import.meta.dirname, "..", "dist");
 
@@ -28,6 +28,7 @@ const DIST_DIR = path.resolve(import.meta.dirname, "..", "dist");
 // every path that would otherwise self-skip fails instead. CI sets it; the skip
 // path stays in the code for a fresh clone that has not wired up Cloudflare.
 const REQUIRE_LIVE = /^(1|true)$/i.test(process.env.SMOKE_REQUIRE_LIVE ?? "");
+const READ_ONLY = /^(1|true)$/i.test(process.env.SMOKE_READ_ONLY ?? "");
 
 const LOGIN_PAGE_MARKERS = ["<title>Preview password</title>", 'action="/__auth"'];
 const MARKER_COOKIE = "zfb_preview_gate";
@@ -242,7 +243,7 @@ function hasLocalHostname(url) {
   }
 }
 
-// Plain http is tolerated only against a local `wrangler dev`, so the same
+// Plain http is tolerated only against a local `cf dev`, so the same
 // script can be run before pushing.
 function isLocalTarget(url) {
   try {
@@ -324,6 +325,13 @@ async function main() {
       "the asset appears to be served directly, bypassing the gate",
   );
 
+  // CI deploy verification only makes ordinary unauthenticated GETs.
+  // The separate Node unit suite retains full authorization coverage.
+  if (READ_ONLY) {
+    if (!localAllowed) pass("(d) TLS certificate is valid for the host (verified https responses received)");
+    return;
+  }
+
   // (c) The auth endpoint is live and rejecting. A random value, so no
   // password-shaped string is committed and none ever reaches a query string.
   const authResponse = await request(`${SITE_URL}/__auth`, {
@@ -393,8 +401,8 @@ async function main() {
       devPasswordResponse.status === 401,
       `expected 401, got ${devPasswordResponse.status} — the gate is accepting a password that is ` +
         "public in this repository. Either the deployed code predates the host guard (check " +
-        "`wrangler deployments list` and redeploy), or SITE_PASSWORD is deliberately set to the " +
-        "published default (set it to something else with `wrangler secret put SITE_PASSWORD`; " +
+        "`cf deploy --prebuilt --mode productionments list` and redeploy), or SITE_PASSWORD is deliberately set to the " +
+        "published default (set it to something else with `cf workers secrets update SITE_PASSWORD --worker zfb-example-password-gate`; " +
         "no redeploy needed)",
     );
     check(

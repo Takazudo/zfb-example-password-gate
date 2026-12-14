@@ -13,7 +13,7 @@ Styling is plain authored CSS in `styles/global.css`, on top of the zudo-wind
 
 ## Try the public demo
 
-Open [the password-gate demo](https://zfb-example-password-gate.takazudomodular.com/)
+Open [the password-gate demo](https://zfb-example-password-gate.zudolab.dev/)
 and enter **`demopassword`**.
 
 This password is intentionally public so anyone can try the demo. It is bound
@@ -28,8 +28,8 @@ pnpm build
 pnpm preview
 ```
 
-`pnpm preview` uses the zfb static preview server. It does not exercise the
-Cloudflare Worker gate. Use Wrangler for Worker checks after `pnpm build`.
+`pnpm preview` starts the Cloudflare Worker locally, including the same
+Worker-first asset routing as deployment.
 
 ## Cloudflare setup
 
@@ -41,21 +41,22 @@ Set the production password as a Worker secret. This is **required** for a
 deployed gate — without it the Worker refuses every login (see below):
 
 ```sh
-pnpm exec wrangler secret put SITE_PASSWORD
+pnpm exec cf workers secrets update SITE_PASSWORD --worker zfb-example-password-gate
 ```
 
 Then build and deploy:
 
 ```sh
 pnpm build
-pnpm exec wrangler deploy
+pnpm package:cloudflare
+pnpm exec cf deploy --prebuilt --mode production
 ```
 
-**Important: `wrangler.toml` sets `[assets].run_worker_first = true`. Keep that
+**Important: `cloudflare.config.ts` sets `worker.assets.runWorkerFirst = true`. Keep that
 line enabled. Without it, Workers Static Assets may serve public files before
 the Worker can ask for the preview password.**
 
-For local Wrangler checks, the Worker uses the hardcoded development fallback
+For local cf checks, the Worker uses the hardcoded development fallback
 password `preview-open-sesame` when `SITE_PASSWORD` is absent. That fallback is
 **HTTP loopback-only** — it is honoured only over plain HTTP when the hostname
 is `localhost`, `127.0.0.1`, or `[::1]`. On any other origin an absent (or blank)
@@ -63,17 +64,17 @@ is `localhost`, `127.0.0.1`, or `[::1]`. On any other origin an absent (or blank
 than fall back to a password that is published in this repository. You can also
 add a local `.dev.vars` file with `SITE_PASSWORD=...`; do not commit that file.
 
-If every deployed login is rejected, check that `wrangler secret list` includes
-`SITE_PASSWORD`. A missing binding makes `wrangler tail` report
+If every deployed login is rejected, check that `cf workers secrets list --worker zfb-example-password-gate` includes
+`SITE_PASSWORD`. A missing binding makes `cf observability tail` report
 `SITE_PASSWORD is not set for <host>`. Set the Worker secret and retry; no
 redeploy is needed. A bound secret can still reject an incorrect password, so
 an HTTP 401 by itself is not evidence that the binding is missing.
 
-The same applies to `wrangler dev --remote`, and to local dev reached over
+The same applies to `remote preview`, and to local dev reached over
 anything but plain http on a loopback name — an https dev server, or
-`--ip 0.0.0.0` reached at `http://192.168.x.x:8787`. Those are deployed origins
+`--host 0.0.0.0` reached at a LAN address. Those are deployed origins
 as far as the gate is concerned, so the fallback does not apply and every
-password is rejected. Use plain `wrangler dev`, or put `SITE_PASSWORD=...` in
+password is rejected. Use plain `cf dev`, or put `SITE_PASSWORD=...` in
 `.dev.vars`.
 
 ## The marker cookie is derived from the password
@@ -110,23 +111,23 @@ only for plain local development on `http://localhost`, `http://127.0.0.1`, or
 
 ## Manual Worker checks
 
-After `pnpm build`, start Wrangler in a terminal:
+After `pnpm build`, start the Worker in a terminal:
 
 ```sh
-pnpm exec wrangler dev --local
+pnpm preview
 ```
 
 In another terminal, check that unauthenticated requests get the inline login
 page:
 
 ```sh
-curl -i http://localhost:8787/
+curl -i http://localhost:4321/
 ```
 
 Check successful auth and the cookie:
 
 ```sh
-curl -i -X POST http://localhost:8787/__auth \
+curl -i -X POST http://localhost:4321/__auth \
   -H "content-type: application/x-www-form-urlencoded" \
   --data "password=preview-open-sesame&next=/updates/"
 ```
@@ -134,102 +135,25 @@ curl -i -X POST http://localhost:8787/__auth \
 Check `next` sanitization. Each unsafe `next` value should redirect to `/`:
 
 ```sh
-curl -i -X POST http://localhost:8787/__auth \
+curl -i -X POST http://localhost:4321/__auth \
   -H "content-type: application/x-www-form-urlencoded" \
   --data "password=preview-open-sesame&next=//example.com"
 
-curl -i -X POST http://localhost:8787/__auth \
+curl -i -X POST http://localhost:4321/__auth \
   -H "content-type: application/x-www-form-urlencoded" \
   --data "password=preview-open-sesame&next=/updates/%0ASet-Cookie:bad=1"
 
-curl -i -X POST http://localhost:8787/__auth \
+curl -i -X POST http://localhost:4321/__auth \
   -H "content-type: application/x-www-form-urlencoded" \
   --data-urlencode "password=preview-open-sesame" \
   --data-urlencode "next=/bad\\path"
 ```
 
-Stop Wrangler when you are done.
+Stop cf when you are done.
 
 ## Continuous deployment (GitHub Actions)
 
-This repo ships `.github/workflows/deploy.yml`:
-
-- **build** runs on every push and PR — `pnpm install`, `pnpm typecheck`,
-  `pnpm test`, `pnpm build`. It needs no Cloudflare credentials, so CI is green
-  immediately.
-- **deploy** runs on push to `main` and calls `wrangler deploy`. It self-skips
-  until the secrets below are set, so a fresh repo never shows a red deploy.
-- **smoke test** runs right after a successful deploy — `pnpm smoke`
-  (`scripts/smoke.mjs`), with `SMOKE_REQUIRE_LIVE=1`. The custom domain is
-  attached and serving, so the script's self-skip is switched off there: an
-  unreachable site fails the run instead of passing quietly.
-
-Production runs on the custom domain declared in `wrangler.toml`:
-
-<https://zfb-example-password-gate.takazudomodular.com>
-
-Add these under **Settings → Secrets and variables → Actions** (step-by-step in
-[docs/cloudflare-setup.md](docs/cloudflare-setup.md)):
-
-| Secret | Value |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | API token with Account · Workers Scripts: Edit and Zone · Workers Routes: Edit |
-| `CLOUDFLARE_ACCOUNT_ID` | target Cloudflare account id |
-
-`SITE_PASSWORD` is a Worker secret set with `wrangler secret put` (it has a localhost-only dev fallback; a deployed Worker without it refuses every login), not a GitHub secret.
-
-### Cloudflare API token permissions
-
-The `CLOUDFLARE_API_TOKEN` repo secret is an **Account**-scoped custom token
-(Cloudflare dashboard → My Profile → API Tokens → Create Custom Token) with
-these permissions:
-
-- **Workers Scripts** — Edit
-- **Account Settings** — Read
-- **Workers Routes** — Edit (Zone-scoped)
-
-Set **Account Resources → Include → (your account)**, and **Zone Resources →
-Include → `takazudomodular.com`**.
-
-The Zone permission is required: `wrangler.toml` attaches the custom domain
-`zfb-example-password-gate.takazudomodular.com` via a `custom_domain` route, and
-creating that route is a zone-level operation. Without it `wrangler deploy`
-uploads the Worker and then fails on the route step. A single token can be
-shared across all `zfb-example-*` repos if it carries the union of every repo's
-permissions.
-
-### Post-deploy smoke test
-
-`scripts/smoke.mjs` (`pnpm smoke`) checks the **live** site. Its assertions are
-deliberately inverted compared to the other `zfb-example-*` sites: a healthy
-deploy of this repo answers an unauthenticated request with the **401 login
-page**, never with site content. It asserts:
-
-1. `GET /` is gated — 401 plus the login page, not the site.
-2. **A real static asset is gated too.** The path is read from `dist/` at
-   runtime, so it is a file that genuinely exists in the deploy. This is the
-   check that catches a `run_worker_first` regression — with `false`, the asset
-   layer serves files before the Worker and the gate is silently bypassed while
-   `GET /` still looks correctly protected.
-3. `POST /__auth` with a wrong password is rejected and issues no marker cookie.
-   The wrong password is generated at runtime — no password is committed.
-4. TLS is valid for the host (Node verifies certificates by default, and the
-   script refuses to run with verification disabled).
-
-Point it somewhere else with a first argument (`pnpm smoke https://example.com`)
-or `SMOKE_URL`; against a local `wrangler dev` use
-`SMOKE_URL=http://localhost:8787 pnpm smoke`.
-
-**Self-skip.** When the host does not resolve, or resolves but nothing routes to
-it, the script exits 0 with a `::notice::` instead of failing, so a fresh clone
-stays green until the domain is attached. The second case covers the propagation
-window right after `wrangler deploy` attaches a custom domain: Cloudflare
-publishes the AAAA record before the A record, and GitHub runners have no IPv6
-route, so the runner briefly gets `ENETUNREACH` against a site that is in fact
-serving. The carve-out stays narrow — once the name resolves and routes, a
-refused, reset, or timed-out request is a real outage and fails the build. An
-invalid or expired certificate always fails; it is never treated as "not ready".
-
-**`SMOKE_REQUIRE_LIVE`.** Set it to `1` and every self-skip above becomes a hard
-failure. CI sets it on the smoke step, because this domain is known to be live —
-the skip path exists for repos that have not been wired up to Cloudflare yet.
+Pull requests run build and Worker checks without production credentials.
+On `main`, the Deploy workflow uses the existing repository credentials,
+uploads the build artifact and smoke-tests the canonical hostname. See the
+[Cloudflare setup guide](docs/cloudflare-setup.md).
