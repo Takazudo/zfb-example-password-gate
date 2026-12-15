@@ -1,3 +1,8 @@
-onlyBuiltDependencies:
-  - esbuild
-  - workerd
+# Exempt the owner's packages from the default 1440-minute release-age gate.
+# Name patterns are kept (not version pins) so later @takazudo releases stay installable.
+minimumReleaseAgeExclude:
+  - '@takazudo/*'
+
+allowBuilds:
+  esbuild: true
+  workerd: true
