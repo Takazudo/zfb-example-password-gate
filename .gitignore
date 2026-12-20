@@ -13,3 +13,4 @@ zfb-tailwind-entry-*.css
 
 # git worktrees created by the /x-wt-teams agent workflow — local only
 worktrees/
+.vitest/

@@ -21,7 +21,11 @@ as the deployed Worker's `SITE_PASSWORD`.
 
 ## Local run
 
+Install Node.js `26.13.1` and pnpm `12.26.0` with [mise](https://mise.jdx.dev/)
+from `mise.toml`, then:
+
 ```sh
+mise install
 pnpm install
 pnpm dev
 pnpm build
