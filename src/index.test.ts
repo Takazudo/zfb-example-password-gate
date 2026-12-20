@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 import worker, {
   deriveMarker,
   resolveExpectedPassword,
@@ -211,7 +211,9 @@ describe("resolveExpectedPassword", () => {
   });
 
   it("returns the secret verbatim, without trimming a deliberately spaced password", () => {
-    expect(resolveExpectedPassword(env("  spaced  "), at("https://example.com/"))).toBe("  spaced  ");
+    expect(resolveExpectedPassword(env("  spaced  "), at("https://example.com/"))).toBe(
+      "  spaced  ",
+    );
   });
 
   it.each([undefined, "", "   ", "\t\n"])(
@@ -290,14 +292,17 @@ describe("gate fails closed when SITE_PASSWORD is unbound (issue #18)", () => {
     { label: "unbound", secret: null },
     { label: "empty", secret: "" },
     { label: "whitespace-only", secret: "   " },
-  ])("refuses the committed dev password on a deployed host when the secret is $label", async ({ secret }) => {
-    const { env, assetsFetch } = makeEnv(secret);
-    const response = await login(env, DEV_PASSWORD);
+  ])(
+    "refuses the committed dev password on a deployed host when the secret is $label",
+    async ({ secret }) => {
+      const { env, assetsFetch } = makeEnv(secret);
+      const response = await login(env, DEV_PASSWORD);
 
-    expect(response.status).toBe(401);
-    expect(response.headers.get("Set-Cookie")).toBeNull();
-    expect(assetsFetch).not.toHaveBeenCalled();
-  });
+      expect(response.status).toBe(401);
+      expect(response.headers.get("Set-Cookie")).toBeNull();
+      expect(assetsFetch).not.toHaveBeenCalled();
+    },
+  );
 
   it("refuses an arbitrary password too — nothing opens an unconfigured gate", async () => {
     const { env } = makeEnv(null);
@@ -347,8 +352,11 @@ describe("marker cookie is derived from the password, not a committed constant (
     return { env, assetsFetch };
   }
 
-  const get = (env: Env & { SITE_PASSWORD?: string }, cookie: string, url = "https://example.com/docs") =>
-    worker.fetch(new Request(url, { headers: { Cookie: cookie } }), env);
+  const get = (
+    env: Env & { SITE_PASSWORD?: string },
+    cookie: string,
+    url = "https://example.com/docs",
+  ) => worker.fetch(new Request(url, { headers: { Cookie: cookie } }), env);
 
   // The regression this whole change exists for: the retired constant is public
   // in this repository and used to open every deployment outright.
@@ -433,9 +441,7 @@ describe("gated content is never stored in a shared cache (issue #25)", () => {
   // here, because those headers are what Cloudflare's edge acted on: it stored
   // an authorized 200 and replayed it to a request the Worker had begun refusing.
   function makeEnv(assetHeaders: Record<string, string>) {
-    const assetsFetch = vi.fn(
-      async () => new Response("asset-body", { headers: assetHeaders }),
-    );
+    const assetsFetch = vi.fn(async () => new Response("asset-body", { headers: assetHeaders }));
     const env = {
       ASSETS: { fetch: assetsFetch },
       SITE_PASSWORD: "real-password",
@@ -479,7 +485,12 @@ describe("gated content is never stored in a shared cache (issue #25)", () => {
     const { env } = makeEnv({ Vary: "Cookie" });
     const varyHeader = (await authorized(env)).headers.get("Vary") ?? "";
 
-    expect(varyHeader.toLowerCase().split(",").filter((p) => p.trim() === "cookie")).toHaveLength(1);
+    expect(
+      varyHeader
+        .toLowerCase()
+        .split(",")
+        .filter((p) => p.trim() === "cookie"),
+    ).toHaveLength(1);
   });
 
   it("preserves the asset body and its other headers", async () => {

@@ -9,25 +9,25 @@
     "preview": "node scripts/stage-assets.mjs && cf dev --mode preview -- --host 127.0.0.1 --port 4321",
     "typecheck": "zfb check",
     "smoke": "node scripts/smoke.mjs",
-    "test": "vitest run",
+    "test": "vp test run",
     "package:cloudflare": "node scripts/stage-assets.mjs && cf build --mode production",
     "check:worker": "node scripts/assert-worker-package.mjs && cf deploy --prebuilt --mode production --dry-run"
   },
   "dependencies": {
-    "@takazudo/zfb": "9.0.3",
-    "@takazudo/zfb-runtime": "9.0.3"
+    "@takazudo/zfb": "10.0.1",
+    "@takazudo/zfb-runtime": "10.0.1"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "4.20260424.1",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.9.0",
-    "vitest": "^4.1.10",
-    "cf": "1.1.0",
-    "@cloudflare/vite-plugin": "2.0.3",
-    "vite": "8.4.2"
+    "@cloudflare/vite-plugin": "2.2.0",
+    "@cloudflare/workers-types": "5.20261217.1",
+    "@types/node": "^26.6.12",
+    "cf": "1.2.0",
+    "typescript": "^7.1.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@12.29.0",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
-    "node": ">=26.15.0"
+    "node": ">=26.13.1"
   }
 }

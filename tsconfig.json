@@ -27,6 +27,7 @@
     "content/**/*",
     "lib/**/*",
     "src/**/*",
+    "css.d.ts",
     "worker-configuration.d.ts"
   ],
   "exclude": ["node_modules", "dist", ".wrangler"]

@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 
 // The existing unit contract exercises the Worker in Node with synthetic
 // bindings. Keep it separate from Vite's production Worker environment.
