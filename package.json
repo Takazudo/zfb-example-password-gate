@@ -14,8 +14,8 @@
     "check:worker": "node scripts/assert-worker-package.mjs && cf deploy --prebuilt --mode production --dry-run"
   },
   "dependencies": {
-    "@takazudo/zfb": "10.0.1",
-    "@takazudo/zfb-runtime": "10.0.1"
+    "@takazudo/zfb": "10.1.0",
+    "@takazudo/zfb-runtime": "10.1.0"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.0",
