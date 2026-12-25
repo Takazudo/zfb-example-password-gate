@@ -144,12 +144,12 @@ pnpm typecheck   # zfb check passes
 Also run `pnpm test` (the Worker gate tests) — they must all still pass, unchanged.
 
 `pnpm build` only produces the static `dist/` assets — it does not exercise the
-gate Worker, and neither does `pnpm preview` (zfb's static preview). Verify the
-gate against the **built** assets:
+gate Worker. Verify the gate against the **built** assets with the same command
+`pnpm preview` runs, on a free port:
 
 ```bash
 PORT=$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')
-pnpm exec wrangler dev --local --port "$PORT" --ip 127.0.0.1   # separate terminal
+node scripts/stage-assets.mjs && pnpm exec cf dev --mode preview -- --host 127.0.0.1 --port "$PORT"   # separate terminal
 SMOKE_URL="http://127.0.0.1:$PORT" pnpm smoke                 # must print "Static asset under test: /assets/styles-*.css"
 ```
 
