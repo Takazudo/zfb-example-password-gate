@@ -312,7 +312,7 @@ describe("gate fails closed when SITE_PASSWORD is unbound (issue #18)", () => {
     expect(response.headers.get("Set-Cookie")).toBeNull();
   });
 
-  it("logs the misconfiguration so wrangler tail shows a cause", async () => {
+  it("logs the misconfiguration so cf observability tail shows a cause", async () => {
     const { env } = makeEnv(null);
     await login(env, DEV_PASSWORD);
 
@@ -321,7 +321,7 @@ describe("gate fails closed when SITE_PASSWORD is unbound (issue #18)", () => {
   });
 
   it.each(["http://localhost/__auth", "http://127.0.0.1/__auth"])(
-    "still accepts the dev password at %s so wrangler dev keeps working",
+    "still accepts the dev password at %s so cf dev keeps working",
     async (url) => {
       const { env } = makeEnv(null);
       const response = await login(env, DEV_PASSWORD, url);

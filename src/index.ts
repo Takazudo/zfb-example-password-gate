@@ -10,7 +10,7 @@ const DEV_PASSWORD = "preview-open-sesame";
 // every outstanding cookie to be re-issued without changing the password.
 const MARKER_LABEL = "zfb-preview-gate-marker-v1";
 
-// SITE_PASSWORD is a secret, not a wrangler.toml var, so keep it out of config.
+// SITE_PASSWORD is a secret, not a config var, so keep it out of cloudflare.config.ts.
 type RuntimeEnv = Env & {
   SITE_PASSWORD?: string;
 };
@@ -97,11 +97,11 @@ async function handleAuth(request: Request, env: RuntimeEnv): Promise<Response> 
   const expectedPassword = resolveExpectedPassword(env, url);
 
   if (expectedPassword === null) {
-    // The only state the gate cannot serve. Log it so `wrangler tail` shows a
-    // cause; without this the site looks normal and simply rejects everyone.
+    // The only state the gate cannot serve. Log it so `cf observability tail`
+    // shows a cause; without this the site looks normal and simply rejects everyone.
     console.error(
       `SITE_PASSWORD is not set for ${url.host} — refusing every login. ` +
-        "Set it with `wrangler secret put SITE_PASSWORD`.",
+        "Set it with `cf workers secrets update SITE_PASSWORD`.",
     );
     return loginResponse(next, true);
   }
@@ -180,8 +180,7 @@ function shouldUseSecureCookie(url: URL): boolean {
 // https, and pairing the two means a spoofed `Host: localhost` cannot reach the
 // dev fallback even if this Worker later sits behind a wildcard route or a proxy
 // that forwards Host through. Note this makes an https local dev server behave
-// like a deployment -- see the README; `wrangler dev` is plain http by default
-// and wrangler.toml pins local_protocol = "http".
+// like a deployment -- see the README; use plain-http `cf dev` locally.
 function isLocalDevOrigin(url: URL): boolean {
   return url.protocol === "http:" && isLocalHost(url.hostname);
 }
