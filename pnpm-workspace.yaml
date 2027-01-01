@@ -13,4 +13,4 @@ overrides:
   vite@*: "catalog:"
 
 trustPolicyExclude:
-  - '@takazudo/*'
+  - "@takazudo/*"
